@@ -81,6 +81,12 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          
       - id: auth
         name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v1
