@@ -105,7 +105,7 @@ jobs:
 
       - name: SSH and restart with latest image
         run: |
-          gcloud compute ssh "${{ vars.GCP_VM_NAME }}"
+          gcloud compute ssh "${{ vars.GCP_VM_NAME }}" \
             --command="cd /srv/app && docker compose pull front && docker compose up -d front" \
             --zone="${{ vars.GCP_VM_ZONE }}"
 
