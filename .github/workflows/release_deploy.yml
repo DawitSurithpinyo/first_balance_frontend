@@ -8,6 +8,7 @@ on:
       main
     types: 
       [closed]
+  workflow_dispatch:
 
 jobs:
   build_and_release:
@@ -74,20 +75,45 @@ jobs:
             ${{ vars.DOCKERHUB_USERNAME }}/front:${{ env.NEW_VERSION }}
             ${{ vars.DOCKERHUB_USERNAME }}/front:latest
 
-            
   deploy:
     needs: build_and_release
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
-      - name: SSH and restart with latest image
-        uses: appleboy/ssh-action@v1
+      - id: auth
+        name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v1
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          script: |
-            cd ~/app
-            docker compose pull front
-            docker compose up -d front
+          create_credentials_file: true
+          workload_identity_provider: "projects/${{ vars.GCP_PROJECT_ID }}/locations/global/workloadIdentityPools/${{ vars.GCP_WIF_POOL_ID }}/providers/${{ vars.GCP_WIF_PROVIDER_ID }}"
+          service_account: ${{ vars.GCP_WIF_SERVICE_ACCOUNT }}
+
+      - name: SSH and restart with latest image
+        run: |
+          read -r -d '' SCRIPT <<'EOF' || true
+          cd /srv/app
+          docker compose pull front
+          docker compose up -d front
+          EOF
+
+          gcloud compute ssh ${{ vars.GCP_VM_NAME }} --command="$SCRIPT" \
+           --zone="${{ vars.GCP_VM_ZONE }}"
+
+  # deploy:
+  #   needs: build_and_release
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: read
+  #   steps:
+  #     - name: SSH and restart with latest image
+  #       uses: appleboy/ssh-action@v1
+  #       with:
+  #         host: ${{ secrets.SSH_HOST }}
+  #         username: ${{ secrets.SSH_USERNAME }}
+  #         key: ${{ secrets.SSH_KEY }}
+  #         script: |
+  #           cd ~/app
+  #           docker compose pull front
+  #           docker compose up -d front
